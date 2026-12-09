@@ -8,10 +8,10 @@ import datetime
 import wikipedia
 
 # opciones de voz / idioma
-id1 = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_ES-MX_SABINA_11.0'
-id2 = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_EN-US_ZIRA_11.0'
-id3 = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_ES-ES_HELENA_11.0'
-id4 = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_EN-US_DAVID_11.0'
+id1 = r'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_ES-MX_SABINA_11.0'
+id2 = r'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_EN-US_ZIRA_11.0'
+id3 = r'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_ES-ES_HELENA_11.0'
+id4 = r'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\Tokens\TTS_MS_EN-US_DAVID_11.0'
 
 
 # escuchar nuestro microfono y devolver el audio comotexto
@@ -73,10 +73,6 @@ def trasformar_audio_en_texto():
 # funcion para que el asistente pueda ser escuchado
 def hablar(mensaje):
 
-    # encender el motor de pyttsx3
-    engine = pyttsx3.init()
-    engine.setProperty('voice', id3)
-
     # pronunciar mensaje
     engine.say(mensaje)
     engine.runAndWait()
@@ -137,11 +133,17 @@ def saludo_inicial():
 # funcion central del asistente
 def pedir_cosas():
 
+    global engine
+    
     # activar saludo inicial
     saludo_inicial()
 
     # variable de corte
     comenzar = True
+
+    # encender el motor de pyttsx3
+    engine = pyttsx3.init()
+    engine.setProperty('voice', id3)
 
     # loop central
     while comenzar:
@@ -167,9 +169,12 @@ def pedir_cosas():
             hablar('Buscando eso en wikipedia')
             pedido = pedido.replace('busca en wikipedia', '')
             wikipedia.set_lang('es')
-            resultado = wikipedia.summary(pedido, sentences=1)
-            hablar('Wikipedia dice lo siguiente:')
-            hablar(resultado)
+            try:
+                resultado = wikipedia.summary(pedido, sentences=1)
+                hablar('Wikipedia dice lo siguiente:')
+                hablar(resultado)
+            except wikipedia.exceptions.DisambiguationError or wikipedia.exceptions.PageError:
+                print("La pagina no existe o la busqueda fue ambigua")
             continue
         elif 'busca en internet' in pedido:
             hablar('Ya mismo estoy en eso')
@@ -179,6 +184,7 @@ def pedir_cosas():
             continue
         elif 'reproducir' in pedido:
             hablar('Buena idea, ya comienzo a reproducirlo')
+            pedido = pedido.replace('reproducir', '')
             pywhatkit.playonyt(pedido)
             continue
         elif 'broma' in pedido:
@@ -186,7 +192,7 @@ def pedir_cosas():
             continue
         elif 'precio de las acciones' in pedido:
             accion = pedido.split('de')[-1].strip()
-            cartera = {'apple':'APPL',
+            cartera = {'apple':'AAPL',
                        'amazon':'AMZN',
                        'google':'GOOGL'}
             try:
@@ -202,5 +208,5 @@ def pedir_cosas():
             hablar("Me voy a descansar, cualquier cosa me avisas")
             break
 
-
-pedir_cosas()
+if __name__ == "__main__":
+    pedir_cosas()
